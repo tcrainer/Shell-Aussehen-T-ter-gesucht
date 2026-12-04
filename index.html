@@ -83,8 +83,10 @@ h1 .en{margin-top:4px;color:var(--muted);opacity:1;background:none;transform:non
 .cloze .msg.good{color:#1f7a4d}.cloze .msg.bad{color:#b3271b}
 .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 /* the board: 1920 x 1080 sheet, everything placed in percent */
-.scroll{overflow-x:auto;border-radius:10px}
-.board{position:relative;aspect-ratio:16/9;width:100%;min-width:860px;overflow:hidden;border-radius:10px;container-type:inline-size;
+.top{position:sticky;top:0;z-index:20;background:var(--night);display:flex;flex-direction:column;gap:8px;padding:6px 0 8px;margin-top:-6px}
+.top .msg{min-height:2.75em}
+.scroll{overflow-x:auto;border-radius:10px;display:flex;justify-content:center}
+.board{position:relative;aspect-ratio:16/9;width:min(100%,calc((100vh - var(--top,240px) - 46px)*16/9));min-width:560px;flex:none;overflow:hidden;border-radius:10px;container-type:inline-size;
   background:linear-gradient(180deg,#d6d6d6 0%,#d6d6d6 17%,#d9c6c6 33%,#d6d6d6 50%,#f8f8f8 67%,#8a8a8a 84%,#dddddd 100%);
   background:linear-gradient(180deg,#dcdcdc 0%,#9a9a9a 14%,#f6f6f6 32%,#dadada 48%,#dccaca 64%,#d9e3ea 82%,#dcdcdc 100%)}
 .stage{position:absolute;left:36.4%;top:0;width:27.1%;height:33.4%;border:.7cqw solid #434343;border-top-width:.3cqw;background:linear-gradient(180deg,#f4f5f7,#cfd3da);overflow:hidden}
@@ -136,7 +138,7 @@ h1 .en{margin-top:4px;color:var(--muted);opacity:1;background:none;transform:non
    FÄLLE (cases). 16 in the pool: 2 per gender and skin tone.
    The description is written from the solution, so text and answer always agree.
    audio: a recording beside this page; without one the browser voice reads the text.
-   skin: 0 helle, 1 leicht gebräunte, 2 dunkle, 3 schwarze Haut.
+   skin: 0 sehr helle, 1 leicht gebräunte, 2 dunkle, 3 sehr dunkle Haut.
    hair:null = Glatze; eyes left out = not described (any eyes accepted);
    eye size: "gross" | "mittel" | "klein" (left out = any size); everything not listed must NOT be on the suspect.
    ============================================================ */
@@ -162,7 +164,7 @@ const POOL=[
 ];
 
 /* German wording, shared by the case descriptions and the fill-in page */
-const SKINADJ=["helle","leicht gebräunte","dunkle","schwarze"];
+const SKINADJ=["sehr helle","leicht gebräunte","dunkle","sehr dunkle"];
 const HAIRADJ={weiss:"weiß",blond:"blond",braun:"braun",schwarz:"schwarz",rot:"rot"};
 const EYEADJ={blau:"blau",gruen:"grün",braun:"braun",schwarz:"schwarz"};
 const WEAR={glasses:{sonne:"eine Sonnenbrille",gruen:"eine grüne Brille",blau:"eine blaue Brille",schwarz:"eine schwarze Brille",rot:"eine rote Brille"},
@@ -190,8 +192,8 @@ function describe(s){
    so the Canva artwork can replace them without touching the game logic.
    Suspect coordinate space: 300 x 380.
    ============================================================ */
-/* 0 helle, 1 leicht gebräunte, 2 dunkle, 3 schwarze Haut */
-const SKIN=[["#f6d0b8","#e0ab8f"],["#e3a984","#c68762"],["#b46d3d","#8d5029"],["#70432d","#50301f"]];
+/* 0 sehr helle, 1 leicht gebräunte, 2 dunkle, 3 sehr dunkle Haut */
+const SKIN=[["#fde6d8","#eec3ad"],["#dfa67c","#c38559"],["#a9683c","#84491f"],["#603826","#3f2317"]];
 const HAIRCOL={weiss:["#e6e7ec","#b4b8c3"],blond:["#f2cd66","#c9962b"],braun:["#8f5d3f","#5c3924"],schwarz:["#3d3d45","#1c1c20"],rot:["#f38d3e","#c25c19"]};
 const EYECOL={blau:"#2f8fd6",gruen:"#7da338",braun:"#7b4a2a",schwarz:"#26262b"};
 const EYESIZE={klein:8,mittel:12.5,gross:17.5};
@@ -243,12 +245,12 @@ function hairFront(len,tex,[c,s]){
 }
 function eyesSVG(e,lashes){
   const L=`stroke="#2a1d18" stroke-width="2.6" stroke-linecap="round"`;
-  if(!e)return `<path d="M107 150 Q120 159 133 150 M167 150 Q180 159 193 150" fill="none" stroke="#3a2a22" stroke-width="3.5" stroke-linecap="round"/>`
+  if(!e)return `<path d="M107 150 Q120 159 133 150 M167 150 Q180 159 193 150" fill="none" stroke="#24160f" stroke-width="3.5" stroke-linecap="round"/>`
     +(lashes?`<path d="M108 152 l-6 5 M113 155 l-4 7 M192 152 l6 5 M187 155 l4 7" ${L}/>`:"");
   const r=EYESIZE[e.size],col=EYECOL[e.color];let o="";
   for(const x of[120,180]){const sx=x<150?-1:1;
     if(lashes)o+=`<path d="M${f1(x+sx*r*.95)} ${f1(150-r*.35)} l${sx*7} -3 M${f1(x+sx*r*.72)} ${f1(150-r*.72)} l${sx*6} -6 M${f1(x+sx*r*.3)} ${f1(150-r*.97)} l${sx*3} -7" ${L}/>`;
-    o+=`<circle cx="${x}" cy="150" r="${r}" fill="#fff" stroke="#3a2a22" stroke-width="2"/><circle cx="${x}" cy="150" r="${f1(r*.62)}" fill="${col}"/><circle cx="${x}" cy="150" r="${f1(r*.3)}" fill="#0c0c0e"/><circle cx="${f1(x+r*.25)}" cy="${f1(150-r*.3)}" r="${f1(r*.17)}" fill="#fff"/>`;}
+    o+=`<circle cx="${x}" cy="150" r="${r}" fill="#fff" stroke="#24160f" stroke-width="2"/><circle cx="${x}" cy="150" r="${f1(r*.62)}" fill="${col}"/><circle cx="${x}" cy="150" r="${f1(r*.3)}" fill="#0c0c0e"/><circle cx="${f1(x+r*.25)}" cy="${f1(150-r*.3)}" r="${f1(r*.17)}" fill="#fff"/>`;}
   return o;
 }
 function glassesSVG(id){
@@ -308,10 +310,10 @@ function suspectSVG(st,arrested){
    ${fem?`<circle cx="${st.ears?64:75}" cy="${st.ears?184:176}" r="6" fill="#f2c230" stroke="#b58a12" stroke-width="1.5"/><circle cx="${st.ears?236:225}" cy="${st.ears?184:176}" r="6" fill="#f2c230" stroke="#b58a12" stroke-width="1.5"/>`
         :`<path d="M80 176 Q84 240 150 243 Q216 240 220 176 Z" fill="${b}"/>`}
    <circle cx="104" cy="186" r="13" fill="#ff8f7a" opacity=".25"/><circle cx="196" cy="186" r="13" fill="#ff8f7a" opacity=".25"/>
-   <path d="${fem?"M104 126 Q120 115 134 123 M166 123 Q180 115 196 126":"M102 125 Q120 119 136 125 M164 125 Q180 119 198 125"}" fill="none" stroke="#3a2a22" stroke-width="${fem?3:7}" stroke-linecap="round" opacity=".85"/>
+   <path d="${fem?"M104 126 Q120 115 134 123 M166 123 Q180 115 196 126":"M102 125 Q120 119 136 125 M164 125 Q180 119 198 125"}" fill="none" stroke="#24160f" stroke-width="${fem?3:7}" stroke-linecap="round" opacity=".85"/>
    ${W("freckles",frecklesSVG(st.freckles))}${st.eyes?W("eyes",eyesSVG(st.eyes,fem)):eyesSVG(null,fem)}${st.nose?W("nose",noseSVG(true,sk)):noseSVG(false,sk)}
    ${fem&&!arrested?`<path d="M124 201 Q137 195 150 200 Q163 195 176 201 Q150 224 124 201 Z" fill="#d6405c" stroke="#a82743" stroke-width="1.5" stroke-linejoin="round"/>`
-        :`<path d="${mouth}" fill="none" stroke="${fem?"#c2314d":"#7a2e2a"}" stroke-width="${fem?6:4}" stroke-linecap="round"/>`}
+        :`<path d="${mouth}" fill="none" stroke="${fem?"#c2314d":st.skin===3?"#1f0d0a":"#7a2e2a"}" stroke-width="${fem?6:4}" stroke-linecap="round"/>`}
    ${W("beard",beardSVG(st.beard))}${W("mustache",mustacheSVG(st.mustache))}
    ${st.hair?W("hair",hairFront(st.hair.len,st.hair.tex,hc)):""}
    ${W("glasses",glassesSVG(st.glasses))}${W("hat",hatSVG(st.hat))}${W("necklace",necklaceSVG(st.necklace))}
@@ -333,7 +335,7 @@ function figureSVG(g,skin,height,build,labels){
   if(build!=="duenn")o+=`<ellipse cx="100" cy="${f1(yT+(hip-yT)*.6)}" rx="${f1(tw*1.13)}" ry="${f1((hip-yT)*.42)}" fill="${shirt}" stroke="${sS}" stroke-width="1.5"/>`;
   if(g==="f")o+=`<path d="M${100-tw} ${f1(hip-14)} L${f1(100-tw*1.55-6)} ${f1(hip+H*.17)} H${f1(100+tw*1.55+6)} L${100+tw} ${f1(hip-14)} Z" fill="${shirt}" stroke="${sS}" stroke-width="1.5" stroke-linejoin="round"/>`;
   o+=`<rect x="94" y="${f1(hy+20)}" width="12" height="18" fill="${s}"/><ellipse cx="100" cy="${f1(hy)}" rx="${hr}" ry="28" fill="${b}"/>
-    <path d="M${100-12} ${f1(hy)} q4 3 8 0 M${100+4} ${f1(hy)} q4 3 8 0" fill="none" stroke="#3a2a22" stroke-width="1.6" stroke-linecap="round"/><path d="M92 ${f1(hy+12)} q8 7 16 0" fill="none" stroke="#7a2e2a" stroke-width="1.8" stroke-linecap="round"/>`;
+    <path d="M${100-12} ${f1(hy)} q4 3 8 0 M${100+4} ${f1(hy)} q4 3 8 0" fill="none" stroke="#24160f" stroke-width="1.6" stroke-linecap="round"/><path d="M92 ${f1(hy+12)} q8 7 16 0" fill="none" stroke="#7a2e2a" stroke-width="1.8" stroke-linecap="round"/>`;
   return `<svg viewBox="20 0 160 420" aria-hidden="true">${o}</svg>`;
 }
 const part=(vb,inner)=>`<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
@@ -546,7 +548,7 @@ function renderDescribe(){
    </div>`;
 }
 
-function render(){
+let render=function(){
   if(G.screen==="menu"){
     app.innerHTML=`<header><div><h1><span>Täter gesucht!</span></h1><p class="sub">Lies oder hör zu. Bau die Person. Verhafte den Täter.<span class="en">Wanted! Read or listen. Build the person. Arrest the culprit.</span></p></div><div class="spacer"></div><button class="btn" data-newround>Neue Fälle<span class="en">new cases</span></button></header>
       <div class="cases">${S.ids.map((id,i)=>`<button class="case ${S.solved.includes(id)?"solved":""}" data-case="${i}"><b>Fall ${i+1}</b><em>${modeAt(i)==="read"?"Lesen":"Hören"}</em><small>${S.solved.includes(id)?"gelöst ✓":"offen"}</small>${en(`case ${i+1} · ${modeAt(i)==="read"?"reading":"listening"} · ${S.solved.includes(id)?"solved":"open"}`)}</button>`).join("")}
@@ -570,7 +572,7 @@ function render(){
     sheet=buildItems(st).map(it=>`<button class="item ${sameVal(st[it.slot],it.value)?"on":""}" style="${pct(it.x,it.y,it.w,it.h)}" data-item="${it.slot}|${it.id}" aria-label="${it.slot} ${it.id}">${it.svg}</button>`).join("");
   }
   const last=G.ci===S.ids.length-1;
-  app.innerHTML=`<header><h1><span>Fall ${G.ci+1}</span>${en("case "+(G.ci+1))}</h1>
+  app.innerHTML=`<div class="top"><header><h1><span>Fall ${G.ci+1}</span>${en("case "+(G.ci+1))}</h1>
      ${read?`<span class="mode">Lesen${en("read")}</span>`:`<span class="listenwrap"><button class="btn primary" id="listenBtn">${G.playing?"■ Stopp":"▶ Beschreibung hören"}</button>${en("listen to the description")}</span>`}
      ${G.arrested?"":`<div class="steps">${[["person","1 Person","person",true],["body","2 Größe","size",!!st.gender],["sheet","3 Aussehen","appearance",picked]].map(([p,l,e,ok])=>`<button class="step" data-view="${p}" ${page===p?'aria-current="step"':""} ${ok?"":"disabled"}>${l}${en(e)}</button>`).join("")}</div>`}
      <div class="spacer"></div>
@@ -579,12 +581,12 @@ function render(){
        :`<button class="btn danger" data-arrest ${picked?"":"disabled"}>Verhaften!${en("arrest")}</button><button class="btn" data-reset ${picked?"":"disabled"}>Alles weg${en("clear all")}</button>`}
      <button class="btn" data-menu>Alle Fälle${en("all cases")}</button></header>
    ${read||G.showText?`<p class="transcript">${describe(c.sol)}</p>`:""}
-   <p class="msg ${G.msgKind}" role="status">${G.msg||(page==="sheet"&&!G.arrested?'<span class="hint">Zieh die Teile in das Fenster oder tippe sie an. Tippe ein Teil an der Person an: Es ist wieder weg.<span class="en">Drag the pieces into the window or tap them. Tap a piece on the person to remove it.</span></span>':"")}</p>
+   <p class="msg ${G.msgKind}" role="status">${G.msg||(page==="sheet"&&!G.arrested?'<span class="hint">Zieh die Teile in das Fenster oder tippe sie an. Tippe ein Teil an der Person an: Es ist wieder weg.<span class="en">Drag the pieces into the window or tap them. Tap a piece on the person to remove it.</span></span>':"")}</p></div>
    <div class="scroll"><div class="board">
      <div class="stage ${G.arrested?"arrested":""}" id="stage">${WALL}${st.gender?suspectSVG(st,G.arrested):""}<div class="bars"></div><div class="stampmark">VERHAFTET!${en("arrested")}</div></div>
      ${sheet}
    </div></div>`;
-}
+};
 
 /* clicks */
 app.addEventListener("click",e=>{
@@ -648,6 +650,10 @@ function endDrag(e,cancel){
 }
 window.addEventListener("pointerup",e=>endDrag(e,false));
 window.addEventListener("pointercancel",e=>endDrag(e,true));
+/* keep the description in view: the top bar sticks, and the sheet is sized to fit the screen below it */
+function fit(){const t=document.querySelector(".top");document.documentElement.style.setProperty("--top",(t?t.offsetHeight:0)+"px");}
+const render0=render;render=function(){render0();fit();};
+window.addEventListener("resize",fit);
 
 render();
 </script>
